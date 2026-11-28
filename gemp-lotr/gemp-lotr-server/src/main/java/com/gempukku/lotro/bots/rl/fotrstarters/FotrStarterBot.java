@@ -350,7 +350,9 @@ public class FotrStarterBot extends RandomDecisionBot implements LearningBotPlay
                 return super.chooseAction(gameState, decision);
             // The order in which cards ALREADY chosen go onto or under the draw deck (PutCardsFrom...On...OfDeck
             // asks which cards first, then this once a card). 88% of what sp-m10 answered at random was this, and
-            // the search, shown 281 of them, found a second look worth taking at one. Any order.
+            // the search, shown 281 of them, found a second look worth taking at one. The order can matter -- the
+            // card on top is the next one drawn, or the one a "look at the top card" text will find -- but seldom,
+            // so for now any order: a known simplification, not a prompt the bot lacks a model for.
             String text = decision.getText();
             if (text.equals("Choose card to put on top of deck") || text.equals("Choose card to put beneath draw deck"))
                 return super.chooseAction(gameState, decision);

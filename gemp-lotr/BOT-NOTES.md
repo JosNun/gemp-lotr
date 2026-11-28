@@ -3209,3 +3209,8 @@ judge) plays the same 792 seeded games; that leaves 150 MB, 62 MB as tar.zst -19
 are Java-serialised smile trees (the 38 MB any-phase model gzips to 13 MB); FlatTrees already holds them as flat
 arrays in memory, so a flat file format is the next step down if ketura wants them smaller -- not built. (Bot 8)
 the picks answered at random: above. The local server now runs sp-m12 on a jar built from `6a32b84b5`.
+
+**The stacking order is a simplification, not a non-choice (the user, 2026-11-28).** Which card goes on top can
+matter: it is the next card drawn, or the one a "look at the top card of your draw deck" text finds. Not often --
+the search took a second round on 1 of 281 -- so the bot still stacks in any order, and says so in
+`FotrStarterBot`. If it is ever worth doing: best card on top when a draw is coming, by CardFromDeckTrainer's score.
