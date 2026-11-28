@@ -42,12 +42,9 @@ public class PhysicalCardImpl implements PhysicalCard {
     private transient long _activeAt;
     private transient boolean _active;
 
-    public boolean hasActiveKept(long count) {
-        return _activeAt == count + 1;
-    }
-
-    public boolean getActiveKept() {
-        return _active;
+    /** Whether this card is active as kept at that count, or null if it was not worked out at that count. */
+    public Boolean getActiveKept(long count) {
+        return _activeAt == count + 1 ? _active : null;
     }
 
     public void keepActive(long count, boolean active) {

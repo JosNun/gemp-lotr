@@ -1,9 +1,9 @@
 package com.gempukku.lotro.logic.timing.rules;
 
 import com.gempukku.lotro.common.Phase;
-import com.gempukku.lotro.logic.modifiers.ModifiersLogic;
 import com.gempukku.lotro.common.Side;
 import com.gempukku.lotro.game.state.LotroGame;
+import com.gempukku.lotro.logic.modifiers.ModifiersLogic;
 import com.gempukku.lotro.logic.timing.results.InitiativeChangeResult;
 
 public class InitiativeChangeRule {

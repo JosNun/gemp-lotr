@@ -79,8 +79,6 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
     // most conditions look over the whole board ("while you can spot...").
     private transient Map<Object, Memo> _conditionMemos;
     private transient long _met0, _met1, _met2, _met3;
-    private transient long[] _frames;
-    private transient int _frameTop;
     private transient boolean _verifying;
 
     /** Whether answers are kept at all (-Dgemp.modifierMemo=false: nothing is). */
@@ -193,19 +191,10 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
             }
             return memo.value;
         }
-        // a frame: what the answer around this one had asked about so far, the left-out modifiers met, the count
-        if (_frames == null)
-            _frames = new long[6 * 16];
-        else if (_frameTop + 6 > _frames.length)
-            _frames = Arrays.copyOf(_frames, _frames.length * 2);
-        final int frame = _frameTop;
+        // what the answer around this one had asked about so far: put back, with what this one asks, once it is out
+        final long met0 = _met0, met1 = _met1, met2 = _met2, met3 = _met3;
         final long epoch = game.getGameState().getQueryEpoch() + _modifierEpoch[0];
         final long hits = _skipSet._hits;
-        _frames[frame] = _met0;
-        _frames[frame + 1] = _met1;
-        _frames[frame + 2] = _met2;
-        _frames[frame + 3] = _met3;
-        _frameTop = frame + 6;
         _met0 = _met1 = _met2 = _met3 = 0;
         try {
             final int value = workOut(game, card, kind, about);
@@ -216,15 +205,11 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
                     // conditions come and go with their modifiers; the ones gone are dropped all at once
                     if (_conditionMemos == null || _conditionMemos.size() > 4096)
                         _conditionMemos = new IdentityHashMap<>();
-                    kept = _conditionMemos.get(about);
-                    if (kept == null)
-                        _conditionMemos.put(about, kept = new Memo());
+                    kept = _conditionMemos.computeIfAbsent(about, k -> new Memo());
                 } else {
                     if (_memos == null)
                         _memos = new IdentityHashMap<>();
-                    Memo[] ofCard = _memos.get(card);
-                    if (ofCard == null)
-                        _memos.put(card, ofCard = new Memo[SLOTS]);
+                    final Memo[] ofCard = _memos.computeIfAbsent(card, k -> new Memo[SLOTS]);
                     kept = ofCard[slot];
                     if (kept == null)
                         ofCard[slot] = kept = new Memo();
@@ -238,11 +223,10 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
             }
             return value;
         } finally {
-            _met0 |= _frames[frame];
-            _met1 |= _frames[frame + 1];
-            _met2 |= _frames[frame + 2];
-            _met3 |= _frames[frame + 3];
-            _frameTop = frame;
+            _met0 |= met0;
+            _met1 |= met1;
+            _met2 |= met2;
+            _met3 |= met3;
         }
     }
 
@@ -699,7 +683,6 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
     }
 
     public void signalEndOfTurn() {
-        _modifierEpoch[0]++;
         removeModifiers(_untilEndOfTurnModifiers);
         _untilEndOfTurnModifiers.clear();
 
@@ -719,7 +702,6 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
 
     @Override
     public void addUntilEndOfPhaseModifier(Modifier modifier, Phase phase) {
-        _modifierEpoch[0]++;
         addModifier(modifier);
         _modifiersOfEffects.add(modifier);
         List<Modifier> list = _untilEndOfPhaseModifiers.get(phase);
@@ -732,7 +714,6 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
 
     @Override
     public void addUntilStartOfPhaseModifier(Modifier modifier, Phase phase) {
-        _modifierEpoch[0]++;
         addModifier(modifier);
         _modifiersOfEffects.add(modifier);
         List<Modifier> list = _untilStartOfPhaseModifiers.get(phase);
@@ -745,7 +726,6 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
 
     @Override
     public void addUntilEndOfTurnModifier(Modifier modifier) {
-        _modifierEpoch[0]++;
         addModifier(modifier);
         _modifiersOfEffects.add(modifier);
         _untilEndOfTurnModifiers.add(modifier);
@@ -1704,11 +1684,11 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
      */
     @Override
     public boolean canDrawCardAndIncrementForRuleOfFour(LotroGame game, String playerId) {
-        _modifierEpoch[0]++;
         if (game.getGameState().getCurrentPlayerId().equals(playerId)) {
             if (game.getGameState().getCurrentPhase() != Phase.FELLOWSHIP)
                 return true;
             if (game.getGameState().getCurrentPhase() == Phase.FELLOWSHIP && _drawnThisPhaseCount < 4) {
+                _modifierEpoch[0]++;
                 _drawnThisPhaseCount++;
                 return true;
             } else {

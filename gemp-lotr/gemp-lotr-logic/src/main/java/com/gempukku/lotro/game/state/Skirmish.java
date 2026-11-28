@@ -167,7 +167,6 @@ public class Skirmish {
     }
 
     public void replaceCharacterInSkirmish(PhysicalCard oldCard, PhysicalCard newCard) {
-        touched();
         noteReplacement(oldCard, newCard);
         if(_fellowshipCharacter == oldCard) {
             _fellowshipCharacter = newCard;

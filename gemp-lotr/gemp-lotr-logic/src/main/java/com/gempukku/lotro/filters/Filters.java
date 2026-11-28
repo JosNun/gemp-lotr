@@ -878,12 +878,7 @@ public class Filters {
         // Cleaned once, not once a card looked at: the cleaning is a Unicode normalisation and seven regular
         // expressions, and was 4% of a game's time.
         final String sanitized = name == null ? null : Names.SanitizeName(name);
-        return (game, physicalCard) -> {
-            if (sanitized == null)
-                return false;
-            String title = physicalCard.getBlueprint().getSanitizedTitle();
-            return title != null && title.equals(sanitized);
-        };
+        return (game, physicalCard) -> sanitized != null && sanitized.equals(physicalCard.getBlueprint().getSanitizedTitle());
     }
 
     private static Filter type(final CardType cardType) {

@@ -40,8 +40,8 @@ public class GameState {
     // linked list's nodes was 6% of a bot game's CPU (JFR, 2026-11-20). Same order, same answers.
     private final List<PhysicalCardImpl> _inPlay = new ArrayList<>();
 
-    // Counts the changes to what a question about the game can read.  Every method here that is not a plain
-    // question bumps it; so does a question asked as if something were otherwise (asIfBeingPlayed, withWoundsToCome,
+    // Counts the changes to what a question about the game can read.  Every method here that changes the game
+    // bumps it, itself or through a method it calls first; so does a question asked as if something were otherwise (asIfBeingPlayed, withWoundsToCome,
     // withThreatsToCome), going in and coming out; and the cards and skirmishes made here share it and bump it when
     // they are changed directly.  ModifiersLogic keeps an answer only while this (and its own count) stands still.
     private final long[] _queryEpoch = new long[1];
@@ -136,7 +136,6 @@ public class GameState {
     }
 
     private int nextCardId() {
-        _queryEpoch[0]++;
         return _nextCardId++;
     }
 
@@ -255,7 +254,6 @@ public class GameState {
     }
 
     private void addPlayerCards(String playerId, List<String> cards, LotroCardBlueprintLibrary library) {
-        _queryEpoch[0]++;
         for (String blueprintId : cards) {
             try {
                 PhysicalCardImpl physicalCard = createPhysicalCardImpl(playerId, library, blueprintId);
@@ -277,7 +275,6 @@ public class GameState {
     }
 
     public PhysicalCard createPhysicalCard(String ownerPlayerId, LotroCardBlueprintLibrary library, String blueprintId) throws CardNotFoundException {
-        _queryEpoch[0]++;
         PhysicalCard card = createPhysicalCardImpl(ownerPlayerId, library, blueprintId);
         if (_cardCreationCallback != null) {
             _cardCreationCallback.accept(card);
@@ -332,7 +329,6 @@ public class GameState {
     }
 
     private void terminateOldListener(String playerId) {
-        _queryEpoch[0]++;
         for(var listener : new HashSet<>(_gameStateListeners)) {
             if(listener.isLiveConnection() && listener.getAssignedPlayerId().equals(playerId)) {
                 _gameStateListeners.remove(listener);
@@ -398,7 +394,6 @@ public class GameState {
     // A listener as the senders see it while events are held back: what it is told is kept back for it, and what
     // is asked of it (whose it is, whether it is a person's) it answers at once.
     private GameStateListener heldBack(GameStateListener listener) {
-        _queryEpoch[0]++;
         return (GameStateListener) java.lang.reflect.Proxy.newProxyInstance(GameStateListener.class.getClassLoader(),
                 new Class<?>[]{GameStateListener.class},
                 (proxy, method, args) -> {
@@ -811,7 +806,6 @@ public class GameState {
     }
 
     public void removeCardsFromZone(String playerPerforming, Collection<PhysicalCard> cards) {
-        _queryEpoch[0]++;
         removeCardsFromZone(playerPerforming, cards, false);
     }
 
@@ -873,12 +867,10 @@ public class GameState {
     }
 
     public void addCardToZone(LotroGame game, PhysicalCard card, Zone zone) {
-        _queryEpoch[0]++;
         addCardToZone(game, card, zone, true);
     }
 
     private void addCardToZone(LotroGame game, PhysicalCard card, Zone zone, boolean end) {
-        _queryEpoch[0]++;
         addCardToZone(game, card, zone, end, null);
     }
 
@@ -1095,7 +1087,6 @@ public class GameState {
     }
 
     public void replaceInSkirmishMinion(PhysicalCard card, PhysicalCard removedMinion) {
-        _queryEpoch[0]++;
         //The removed minion is pulled out of the current skirmish
         removeFromSkirmish(removedMinion);
         //If the replacing minion is in a pending assignment, then we remove them from it
@@ -1113,7 +1104,6 @@ public class GameState {
     }
 
     public void removeFromSkirmish(PhysicalCard card) {
-        _queryEpoch[0]++;
         removeFromSkirmish(card, true);
     }
     private void removeFromSkirmish(PhysicalCard card, boolean notify) {
@@ -1215,7 +1205,6 @@ public class GameState {
     }
 
     public void refreshAssignment(Assignment assignment) {
-        _queryEpoch[0]++;
         if(!(assignment instanceof NestedAssignment)) {
             removeAssignment(assignment);
         }
@@ -1232,7 +1221,6 @@ public class GameState {
 
     //This should only be used to communicate that a split-up subskirmish assignment is now active
     public void removeSubAssignment(Assignment assignment) {
-        _queryEpoch[0]++;
         //As the parent NestedListener is still in the assignment group, we won't remove it
         //from local tracking; instead just inform the client so they don't display the character wrong
         for (GameStateListener listener : getAllGameStateListeners()) {
@@ -1295,7 +1283,6 @@ public class GameState {
     }
 
     public void startSkirmish(PhysicalCard fellowshipCharacter, Set<PhysicalCard> shadowCharacters) {
-        _queryEpoch[0]++;
         startSkirmish(new Skirmish(fellowshipCharacter, new HashSet<>(shadowCharacters)));
     }
 
@@ -1354,12 +1341,10 @@ public class GameState {
     }
 
     public void putCardOnBottomOfDeck(PhysicalCard card) {
-        _queryEpoch[0]++;
         addCardToZone(null, card, Zone.DECK, true);
     }
 
     public void putCardOnTopOfDeck(PhysicalCard card) {
-        _queryEpoch[0]++;
         addCardToZone(null, card, Zone.DECK, false);
     }
     public boolean iterateActiveCards(PhysicalCardVisitor visitor) {
@@ -1471,7 +1456,6 @@ public class GameState {
      * @return true if a Shadows site is found in the adventure deck, else false
      */
     public boolean usesUnorderedSites(String playerId) {
-        _queryEpoch[0]++;
         var deck = _adventureDecks.get(playerId);
         if (deck == null || deck.isEmpty())
             return false;
@@ -1658,7 +1642,6 @@ public class GameState {
     }
 
     public void addBurdens(int burdens) {
-        _queryEpoch[0]++;
         addTokens(_ringBearers.get(getCurrentPlayerId()), Token.BURDEN, Math.max(0, burdens));
     }
 
@@ -1748,12 +1731,10 @@ public class GameState {
     }
 
     public void removeBurdens(int burdens) {
-        _queryEpoch[0]++;
         removeTokens(_ringBearers.get(getCurrentPlayerId()), Token.BURDEN, Math.max(0, burdens));
     }
 
     public void addWound(PhysicalCard card) {
-        _queryEpoch[0]++;
         addTokens(card, Token.WOUND, 1);
     }
 
@@ -1763,7 +1744,6 @@ public class GameState {
      * be out of play by then (ResolveSkirmishEffect).  Called while the card is still in play with its text in force.
      */
     private void noteStrengthIfSkirmishing(PhysicalCard card) {
-        _queryEpoch[0]++;
         if (_skirmish == null || _lotroGame == null)
             return;
         if (_skirmish.getFellowshipCharacter() == card || _skirmish.getShadowCharacters().contains(card))
@@ -1771,7 +1751,6 @@ public class GameState {
     }
 
     public void removeWound(PhysicalCard card) {
-        _queryEpoch[0]++;
         removeTokens(card, Token.WOUND, 1);
     }
 
@@ -1972,11 +1951,12 @@ public class GameState {
         if (!includeOutOfTurn && !includeAttachedToInactive && !includeStacked && !includeHindered
                 && card instanceof PhysicalCardImpl impl && ModifiersLogic.keepsAnswers()) {
             final long count = _queryEpoch[0];
-            if (impl.hasActiveKept(count)) {
-                if (ModifiersLogic.verifiesKeptAnswers() && impl.getActiveKept() != workOutCardInPlayActive(card, false, false, false, false))
+            final Boolean kept = impl.getActiveKept(count);
+            if (kept != null) {
+                if (ModifiersLogic.verifiesKeptAnswers() && kept != workOutCardInPlayActive(card, false, false, false, false))
                     throw new IllegalStateException("A kept answer is stale: whether " + card.getBlueprintId()
                             + " (card " + card.getCardId() + ", " + card.getZone() + ") is active");
-                return impl.getActiveKept();
+                return kept;
             }
             final boolean active = workOutCardInPlayActive(card, false, false, false, false);
             impl.keepActive(count, active);
@@ -2192,17 +2172,14 @@ public class GameState {
     }
 
     public void addTwilight(int twilight) {
-        _queryEpoch[0]++;
         setTwilight(_twilightPool + Math.max(0, twilight));
     }
 
     public void removeTwilight(int twilight) {
-        _queryEpoch[0]++;
         setTwilight(_twilightPool - Math.min(Math.max(0, twilight), _twilightPool));
     }
 
     public PhysicalCard removeTopDeckCard(String player) {
-        _queryEpoch[0]++;
         List<PhysicalCardImpl> deck = _decks.get(player);
         if (deck.size() > 0) {
             final PhysicalCard topDeckCard = deck.get(0);
@@ -2214,7 +2191,6 @@ public class GameState {
     }
 
     public PhysicalCard removeBottomDeckCard(String player) {
-        _queryEpoch[0]++;
         List<PhysicalCardImpl> deck = _decks.get(player);
         if (deck.size() > 0) {
             final PhysicalCard topDeckCard = deck.get(deck.size() - 1);
@@ -2226,7 +2202,6 @@ public class GameState {
     }
 
     public void playerDrawsCard(String player) {
-        _queryEpoch[0]++;
         List<PhysicalCardImpl> deck = _decks.get(player);
         if (deck.size() > 0) {
             PhysicalCard card = deck.get(0);
