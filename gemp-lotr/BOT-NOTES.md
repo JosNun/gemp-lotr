@@ -3140,3 +3140,42 @@ Upstream's bot does it two to three times a game outside the Fellowship block (r
 "Choose action to perform", how many to spot). The label files hardly hold these prompts (230 rows for top of
 deck, none for beneath). To do later: first try CardFromDeckTrainer's score (best card on top, worst beneath)
 against random in one paired run; a model fit on people's picks only if that does not beat random.
+
+## PR readiness: where we left off (2026-11-28)
+
+The plan is two pull requests to PlayersCouncil/gemp-lotr, and a conversation with ketura first
+(`BOT-OVERVIEW.md`, untracked, is the note to attach to that message). The user played one game against sp-m10 on a
+local server (docker, `docker/docker-compose.override.yml` with `-Dbot.models=bot-models-exp/sp-m10`, login
+asdf/asdf, the four card-dex decks saved to that account) and it "felt fine".
+
+**Done**
+- Engine branch `engine-modifier-speed`: three commits on upstream master (`7d695b546`, `4cb772720`, `c7916ef1c`),
+  13 files, +584/-27. Reviewed by an Opus subagent (simplify + code review, 2026-11-27): no missed invalidation
+  found; one real bug, card info asked under the shared read lock while it writes kept answers, fixed by taking
+  the write lock. 25,811 tests pass plain and verify; seeded bot games identical.
+- Upstream's test suite: 146 s -> 106 s (first commit) -> 80 s (second), `mvn test`, two runs each, before the
+  review commit. That, not bot games, is the case for the engine PR upstream.
+- This branch rebased on the engine branch (tags `bot-generalisation-pre-engine2`, `-pre-engine3` mark the
+  states before). Not pushed since `6630b8692`.
+
+**To do before the engine PR**
+1. Time the test suite once more on `c7916ef1c` (the last timing run slept with the laptop).
+2. PR description: what is kept, how a change is counted, the `-Dgemp.modifierMemo=false|verify` switches, the
+   test-suite time, the write-lock change and why; the latent gap (a self-spotting keyword on a STACKED card would
+   not switch the keeping off: StackedOnModifier wraps the condition; no card does it today).
+3. Reword the commit messages for a reader who has not seen the bot work, or squash to one.
+4. Left alone on purpose: ~30 more bumps that are covered by a setter they call later (kept so "every method that
+   changes the game bumps" can be checked a method at a time); temporary display cards stay in the memo map.
+
+**To do before the bot PR**
+1. Hear from ketura on: how to ship 165 MB of models (LFS, download, or shrink first), whether the harness goes
+   upstream, whether the engine PR is wanted.
+2. Cut the branch to what the server needs to play the model set (+ the harness if wanted): it is 240 commits,
+   ~16,700 lines of server code and ~15,000 of notes, scripts and dashboard. Squash to a few commits.
+3. Work out which of sp-m10's files are read at play time and how small the set can be made.
+4. Tests in upstream's suite: the model folder loads; a seeded starter game finishes; the same seed, the same game.
+5. Justify or move the six engine files this branch touches (+101 lines: stats only when watched, ...).
+6. Review pass (simplify + code review) on the cut-down bot code, as was done for the engine.
+7. Whichever model set comes out of the next training round replaces sp-m10 in all of the above; re-measure the
+   starter-deck table in `BOT-OVERVIEW.md` on it.
+8. The picks still answered at random (below, 2026-11-28 onwards).
