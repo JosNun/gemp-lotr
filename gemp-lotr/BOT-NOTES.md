@@ -3179,3 +3179,25 @@ asdf/asdf, the four card-dex decks saved to that account) and it "felt fine".
 7. Whichever model set comes out of the next training round replaces sp-m10 in all of the above; re-measure the
    starter-deck table in `BOT-OVERVIEW.md` on it.
 8. The picks still answered at random (below, 2026-11-28 onwards).
+
+**The picks answered at random: mostly no choice at all; sp-m12 (2026-11-28).** `nn/gaps-1128/`. Of sp-m10's 1,041
+random answers in the 3,168 test games, 99 offered one card or copies of one card, and 803 were "Choose card to
+put on top of deck" / "...beneath draw deck": the ORDER in which cards already chosen (by an earlier prompt, which
+has a model) are stacked, asked once a card (`PutCardsFrom...On...OfDeck`). The search, shown 281 of the first in
+800 games, took a second round on one. `FotrStarterBot` now answers both kinds as before (any card) without
+calling them unknown: the same games (+0.0 +- 0.00), 139 unknown answers left. People's games do not hold the rest
+as list picks (none in January-March 2022, 5,800 Movie-block games), so the search labelled them: sp-m10 both
+sides, only these prompts searched (fight-long, up to 6 other options), training decks, 51,200 games, 36 minutes:
+492 labelled "Choose an Orc to play as if from hand" (1,530 rows), 62 "Choose cards from hand to discard" as a
+list (204 rows), 12 others. Two optional models from them, trees, with card text (`PlayAsIfFromHandTrainer`,
+`HandDiscardPickTrainer`; a set without the files answers at random as before): **sp-m12 = sp-m10 + the two**.
+
+| against sp-m3 | sp-m10 | sp-m12 | matched | unknown answers |
+|---|---|---|---|---|
+| test decks, seed 1 | 55.0 | 55.1 | +0.0 +- 0.16 | 139 -> 39 |
+| training decks, seed 2 | 57.2 | 57.2 | +0.0 +- 0.15 | 146 -> 25 |
+
+No strength in it, as picks that come up once in thirty games could not have; what it buys is a bot that answers
+at random once in a hundred games (card from the dead pile, card to reveal, cards to remove: 64 in 6,368), not once
+in four. The discard model stands on 62 prompts and is not shown to beat random on its own. sp-m12 is the set to
+take to a PR until the next training round replaces it.

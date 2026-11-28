@@ -28,7 +28,9 @@ import com.gempukku.lotro.logic.decisions.CardActionSelectionDecision;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class FotrStarterBot extends RandomDecisionBot implements LearningBotPlayer {
     private final List<DecisionAnswerer> cardSelectionTrainers = List.of(
@@ -61,7 +63,9 @@ public class FotrStarterBot extends RandomDecisionBot implements LearningBotPlay
     private final List<DecisionAnswerer> arbitraryCardsTrainers = List.of(
             new CardFromDiscardTrainer(),
             new StartingFellowshipTrainer(),
-            new com.gempukku.lotro.bots.rl.fotrstarters.models.arbitrarycards.CardFromDeckTrainer()
+            new com.gempukku.lotro.bots.rl.fotrstarters.models.arbitrarycards.CardFromDeckTrainer(),
+            new com.gempukku.lotro.bots.rl.fotrstarters.models.arbitrarycards.PlayAsIfFromHandTrainer(),
+            new com.gempukku.lotro.bots.rl.fotrstarters.models.arbitrarycards.HandDiscardPickTrainer()
     );
 
     private final List<DecisionAnswerer> cardActionTrainers = List.of(
@@ -333,6 +337,23 @@ public class FotrStarterBot extends RandomDecisionBot implements LearningBotPlay
             String site = chooseSite(gameState, cardIds, selectable, params.get("blueprintId"));
             if (site != null)
                 return site;
+        }
+
+        // Nothing to choose between: the cards offered are all the same card, or all of them must be taken. Any
+        // answer is the answer, and it is not one the bot lacks a model for.
+        if (extended) {
+            String[] blueprints = params.get("blueprintId");
+            Set<String> distinct = new HashSet<>();
+            for (int i : selectableIndices)
+                distinct.add(blueprints != null && i < blueprints.length ? blueprints[i] : "card " + i);
+            if (distinct.size() <= 1 || selectableIndices.size() <= min)
+                return super.chooseAction(gameState, decision);
+            // The order in which cards ALREADY chosen go onto or under the draw deck (PutCardsFrom...On...OfDeck
+            // asks which cards first, then this once a card). 88% of what sp-m10 answered at random was this, and
+            // the search, shown 281 of them, found a second look worth taking at one. Any order.
+            String text = decision.getText();
+            if (text.equals("Choose card to put on top of deck") || text.equals("Choose card to put beneath draw deck"))
+                return super.chooseAction(gameState, decision);
         }
 
         // Fallback to random decision

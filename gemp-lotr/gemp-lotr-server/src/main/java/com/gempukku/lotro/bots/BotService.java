@@ -179,6 +179,8 @@ public class BotService {
         List<Trainer> trainers = new ArrayList<>(allTrainers());
         trainers.add(new AnyPhaseCardActionTrainer());
         trainers.add(new com.gempukku.lotro.bots.rl.fotrstarters.models.arbitrarycards.CardFromDeckTrainer());
+        trainers.add(new com.gempukku.lotro.bots.rl.fotrstarters.models.arbitrarycards.PlayAsIfFromHandTrainer());
+        trainers.add(new com.gempukku.lotro.bots.rl.fotrstarters.models.arbitrarycards.HandDiscardPickTrainer());
         trainers.add(new com.gempukku.lotro.bots.rl.fotrstarters.models.multiplechoice.GenericChoiceTrainer());
         trainers.add(new com.gempukku.lotro.bots.rl.fotrstarters.models.cardselection.ReconcileChoiceTrainer());
         trainers.add(new com.gempukku.lotro.bots.rl.fotrstarters.models.cardselection.ExertChoiceTrainer());
