@@ -3201,3 +3201,11 @@ No strength in it, as picks that come up once in thirty games could not have; wh
 at random once in a hundred games (card from the dead pile, card to reveal, cards to remove: 64 in 6,368), not once
 in four. The discard model stands on 62 prompts and is not shown to beat random on its own. sp-m12 is the set to
 take to a PR until the next training round replaces it.
+
+**PR to-do items closed on 2026-11-28.** (Engine 1) `mvn test` on `c7916ef1c` against master, two runs each,
+laptop kept awake: 144.5 / 144.8 s -> 75.0 / 77.9 s, 25,811 tests passing. (Bot 3) What a model set needs at
+play time: sp-m12 without its five `board-net*` files (the network's card tables, read only by the search's
+judge) plays the same 792 seeded games; that leaves 150 MB, 62 MB as tar.zst -19 (66 MB tar.gz). The .model files
+are Java-serialised smile trees (the 38 MB any-phase model gzips to 13 MB); FlatTrees already holds them as flat
+arrays in memory, so a flat file format is the next step down if ketura wants them smaller -- not built. (Bot 8)
+the picks answered at random: above. The local server now runs sp-m12 on a jar built from `6a32b84b5`.
