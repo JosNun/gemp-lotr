@@ -3130,3 +3130,13 @@ Verify mode: no stale answer in 792 trees games and 216 strong-bot games; upstre
 in verify mode. **The profile overstated the gain**: it showed the targeted code at ~8% of a trees-only game and
 gone afterwards, and the game got 3% cheaper. JFR's shares say where to look, not what comes back. For the bot
 with no search the engine is now a small lever: the trees themselves are the largest part of its time.
+
+**Punted: picks from a list of cards answered at random (2026-11-27).** A prompt no model covers is logged
+("Unknown ... action") and answered with a random legal choice (`super.chooseAction`); the bot never concedes on
+one. sp-m10 over 6,862 games (test decks and the starter runs of share-1121): 1,575 such answers, about one every
+four games, every one an arbitrary-card selection -- "Choose card to put on top of deck" 798, "...put beneath
+draw deck" 589, "Choose an Orc to play as if from hand" 74, "Choose cards from hand to discard" 58, six others 56.
+Upstream's bot does it two to three times a game outside the Fellowship block (regroup and archery actions,
+"Choose action to perform", how many to spot). The label files hardly hold these prompts (230 rows for top of
+deck, none for beneath). To do later: first try CardFromDeckTrainer's score (best card on top, worst beneath)
+against random in one paired run; a model fit on people's picks only if that does not beat random.
