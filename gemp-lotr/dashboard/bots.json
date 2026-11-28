@@ -2671,6 +2671,26 @@
    "note": "+0.7 +- 0.8 matched against sp-m9 on this engine (54.4); training decks, seed 2: 57.2, +1.2 +- 0.8."
   },
   {
+   "id": "sp-m12",
+   "date": "2026-11-28",
+   "kind": "plain",
+   "parent": "sp-m10",
+   "what": "sp-m10 with two optional list-pick models (an Orc to play as if from hand; a hand discard shown as a list), fit from the search's picks. Trees alone, no network. Unknown answers 139 -> 39 in 3,168 games.",
+   "strength": {
+    "a": "sp-m12",
+    "b": "sp-m3",
+    "rate": 55.1,
+    "ci": 1.4,
+    "source": "labels/nn/gaps-1128/sp-m12-test-seed1.out (test decks, 4 games a matchup, seed 1, 3,168 games, interval by pair)"
+   },
+   "cost": {
+    "total": 1.03,
+    "vs": "sp-m3",
+    "source": "labels/nn/gaps-1128/sp-m12-test-seed1.out (the same run; engine through c7916ef1c)"
+   },
+   "note": "Matched against sp-m10 on the same games: +0.0 +- 0.16 (test), +0.0 +- 0.15 (training decks, seed 2). No strength; fewer random answers."
+  },
+  {
    "id": "search@sp-m9 middle, exact savings",
    "date": "2026-11-19",
    "kind": "search",
