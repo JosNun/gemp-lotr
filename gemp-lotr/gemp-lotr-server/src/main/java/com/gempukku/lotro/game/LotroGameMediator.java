@@ -201,9 +201,8 @@ public class LotroGameMediator {
     }
 
     public String produceCardInfo(Player player, int cardId) {
-        // Not the read lock: asking the game about a card is not read-only. Working an answer out keeps a list
-        // of the modifiers being worked out, and keeps the answer (ModifiersLogic), so two players looking at
-        // cards at once must not ask together.
+        // The write lock: these queries mutate ModifiersLogic (its skip set and its cache), so two of them
+        // must not run concurrently.
         _writeLock.lock();
         try {
             PhysicalCard card = _lotroGame.getGameState().findCardById(cardId);

@@ -24,37 +24,30 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
     // afterwards keeps them (a bonus its own ability gave it before the Star-glass, 10_13).
     private final Set<Modifier> _modifiersOfEffects = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    // The modifiers left out of the questions asked while one of them is worked out: a handful at most, asked
-    // about for every modifier of every question -- an array compared by identity, where a HashSet's lookups and
-    // inserts were 4% of a bot game's CPU (JFR, 2026-11-20). No modifier overrides equals.
+    // The modifiers currently being evaluated, which queries made during that evaluation skip.  Only ever a
+    // handful and checked on every query, so an identity-compared array.  No modifier overrides equals.
     private final SkipSet _skipSet = new SkipSet();
 
     /*
-     * Answers kept while the game stands still (2026-11-20).
+     * Query cache.
      *
-     * The game asks the same questions over and over with nothing changed between: in 792 bot games a character's
-     * vitality was asked 323 million times, 92% of them a question already answered since the last change; "is
-     * this card of that type" 5.8 billion times, 93%; whether a card has a keyword 726 million, 90%.  Each answer
-     * walks every modifier of its kind and works out its condition and its filter.
+     * The engine repeats the same queries many times between one change to the game and the next, and each one
+     * walks every modifier of its kind.  The commonest -- strength, vitality, resistance, text removed, card type,
+     * has-keyword, keyword count, and whether a condition holds -- are cached per card (or per condition).
      *
-     * So the answers to the commonest questions -- strength, vitality, resistance, text removed, has-keyword,
-     * keyword count, card type -- are kept by card, each stamped with the count of changes it was worked out at:
-     * GameState's (every method there that changes the board, the cards and skirmishes it made, what an action
-     * remembers, questions asked "as if") plus this class's own (modifiers added and removed, limits used, wounds
-     * and draws counted).  A stamp that is not the count now is no answer.
+     * Invalidation: each entry is stamped with the sum of two change counters, GameState's (board, cards,
+     * skirmishes, action memory, "as if" queries) and this class's (modifiers added or removed, limits used,
+     * wounds and draws counted).  An entry whose stamp is not the current sum is ignored.
      *
-     * An answer may depend on what was being worked out around it: a modifier whose own condition is being worked
-     * out is left out of the questions asked inside (the skip set).  So an answer is kept only if working it out
-     * met no modifier that was left out, and it is remembered which modifiers it did ask about (a 256-bit mask by
-     * identity hash); it is used again only where none of the modifiers now left out is among them -- then the
-     * working out would have gone exactly as it did.  A false match in the mask only costs working it out again.
+     * Skip set: a modifier being evaluated is skipped by queries made during its evaluation, so an answer can
+     * depend on what was being evaluated around it.  An answer is cached only if computing it met no skipped
+     * modifier, and it records which modifiers it consulted (a 256-bit mask by identity hash).  It is reused only
+     * when none of those is currently skipped.  A false positive in the mask only forces a recompute.
      *
-     * Nothing is kept while a modifier whose condition remembers (SelfSpottingCondition) is in the game: working
-     * that out is itself a change.
+     * Caching is off while any modifier has a SelfSpottingCondition: evaluating one changes its state.
      *
-     * -Dgemp.modifierMemo=false works everything out every time, as before.  -Dgemp.modifierMemo=verify works every
-     * kept answer out again as it is used and throws if they differ: a change to the game that the counts miss
-     * shows there, at the first stale answer.
+     * -Dgemp.modifierMemo=false disables the cache.  -Dgemp.modifierMemo=verify recomputes every cached answer on
+     * use and throws on a mismatch, which exposes any change the counters miss.
      */
     private static final String MEMO_MODE = System.getProperty("gemp.modifierMemo", "true");
     private static final boolean MEMO = !"false".equals(MEMO_MODE), VERIFY = "verify".equals(MEMO_MODE);
@@ -70,23 +63,22 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
         private long met0, met1, met2, met3;
     }
 
-    // This class's own count of changes, shared with the limit counters it hands out.
+    // This class's change counter, shared with the limit counters it hands out.
     private final long[] _modifierEpoch = new long[1];
     private int _selfSpotting;
-    // Not part of the game: left behind when a game is copied, and built again as questions are asked.
+    // Cache state, not game state: transient, and rebuilt on demand.
     private transient Map<PhysicalCard, Memo[]> _memos;
-    // Whether a modifier's condition holds, by condition: asked once for every card a question is asked of, and
-    // most conditions look over the whole board ("while you can spot...").
+    // Cached condition results.  One condition is evaluated for every card a query is asked about.
     private transient Map<Object, Memo> _conditionMemos;
     private transient long _met0, _met1, _met2, _met3;
     private transient boolean _verifying;
 
-    /** Whether answers are kept at all (-Dgemp.modifierMemo=false: nothing is). */
+    /** False when the cache is disabled (-Dgemp.modifierMemo=false). */
     public static boolean keepsAnswers() {
         return MEMO;
     }
 
-    /** Whether kept answers are worked out again as they are used (-Dgemp.modifierMemo=verify). */
+    /** True when cached answers are recomputed and compared on use (-Dgemp.modifierMemo=verify). */
     public static boolean verifiesKeptAnswers() {
         return VERIFY;
     }
@@ -112,7 +104,7 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
         return (hash ^ (hash >>> 8) ^ (hash >>> 16)) & 255;
     }
 
-    /** Whether a modifier is left out just now; notes that the answer being worked out asked. */
+    /** Whether a modifier is currently skipped.  Records it in the mask of the answer being computed. */
     private boolean skipped(Modifier modifier) {
         final int bit = maskBit(modifier);
         switch (bit >> 6) {
@@ -149,7 +141,7 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
             if ((word & (1L << bit)) != 0)
                 return null;
         }
-        // what it asked about, the answer being worked out around it has now asked about too
+        // the enclosing answer depends on everything this one consulted
         _met0 |= memo.met0;
         _met1 |= memo.met1;
         _met2 |= memo.met2;
@@ -191,7 +183,7 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
             }
             return memo.value;
         }
-        // what the answer around this one had asked about so far: put back, with what this one asks, once it is out
+        // the enclosing answer's mask so far; merged back with this answer's on the way out
         final long met0 = _met0, met1 = _met1, met2 = _met2, met3 = _met3;
         final long epoch = game.getGameState().getQueryEpoch() + _modifierEpoch[0];
         final long hits = _skipSet._hits;
@@ -202,7 +194,7 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
                     && epoch == game.getGameState().getQueryEpoch() + _modifierEpoch[0]) {
                 Memo kept;
                 if (kind == K_CONDITION) {
-                    // conditions come and go with their modifiers; the ones gone are dropped all at once
+                    // bounded: conditions of removed modifiers are never looked up again
                     if (_conditionMemos == null || _conditionMemos.size() > 4096)
                         _conditionMemos = new IdentityHashMap<>();
                     kept = _conditionMemos.computeIfAbsent(about, k -> new Memo());
@@ -235,8 +227,7 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
         private Modifier[] _modifiers = new Modifier[8];
         private int _size;
 
-        // How often a question met a modifier that was left out: an answer worked out without meeting one does not
-        // depend on what was being worked out around it.
+        // Counts lookups that hit.  An answer computed with no hit does not depend on the skip set.
         private long _hits;
 
         boolean contains(Modifier modifier) {
@@ -1155,8 +1146,7 @@ public class ModifiersLogic implements ModifiersEnvironment, ModifiersQuerying {
 
     @Override
     public boolean isCardType(LotroGame game, PhysicalCard card, CardType cardType) {
-        // Asked by every filter that names a type, for every card it looks at: with nothing in the game that gives a
-        // card another type, the printed one is the answer.
+        // Fast path: with no modifier that adds a card type, the printed type is the answer.
         final List<Modifier> additional = _modifiers.get(ModifierEffect.ADDITIONAL_CARD_TYPE);
         if (additional == null || additional.isEmpty())
             return card.getBlueprint().getCardType() == cardType;

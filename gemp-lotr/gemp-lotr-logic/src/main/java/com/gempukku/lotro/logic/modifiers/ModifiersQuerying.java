@@ -14,9 +14,8 @@ import java.util.Set;
 
 public interface ModifiersQuerying {
     /**
-     * A number that is different whenever anything a question here could read has changed (the board's count of
-     * changes plus the modifiers'), or -1 where no such number can be trusted.  A rule that looked at the game at
-     * one count and found nothing to do has nothing to do while the count stays.
+     * The combined change count of the game state and the modifiers, or -1 when it cannot be relied on.  A check
+     * that found nothing to do at one count has nothing to do while the count is unchanged.
      */
     long getChangeCount(LotroGame game);
 

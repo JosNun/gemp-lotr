@@ -19,8 +19,7 @@ import java.util.*;
 public class CharacterDeathRule {
     private final Set<PhysicalCard> _charactersAlreadyOnWayToDeath = new HashSet<>();
     private final DefaultActionsEnvironment _actionsEnvironment;
-    // The count of changes this was last checked at.  Asked after every effect; with the count as it was, the
-    // same characters are at no vitality as were, and they are already on their way.
+    // Change count at the last check.  While it is unchanged, no new character is at zero vitality.
     private long _checkedAt = -1;
 
     public CharacterDeathRule(DefaultActionsEnvironment actionsEnvironment) {
@@ -44,7 +43,7 @@ public class CharacterDeathRule {
                                         @Override
                                         protected void doPlayEffect(LotroGame game) {
                                             _charactersAlreadyOnWayToDeath.removeAll(characters);
-                                            // one that outlived its death is to be found again
+                                            // a character that survived being killed must be checked again
                                             _checkedAt = -1;
                                         }
                                     });

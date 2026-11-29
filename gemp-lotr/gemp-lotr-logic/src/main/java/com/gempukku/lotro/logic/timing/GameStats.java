@@ -47,8 +47,8 @@ public class GameStats {
      * @return If the stats have changed
      */
     public boolean updateGameStats(LotroGame game) {
-        // Asked after every effect.  Everything below is read from the board and the modifiers, so with their
-        // count of changes as it was at the last look, nothing here has changed.
+        // Runs after every effect.  The stats depend only on game and modifier state, so nothing has changed
+        // while the change count is unchanged.
         final long count = game.getModifiersQuerying().getChangeCount(game);
         final boolean settled = count != -1 && count == _updatedAt;
         if (settled && !ModifiersLogic.verifiesKeptAnswers())

@@ -36,21 +36,20 @@ public class GameState {
     private final Map<String, List<PhysicalCardImpl>> _voidsFromHand = new HashMap<>();
     private final Map<String, List<PhysicalCardImpl>> _removed = new HashMap<>();
 
-    // An ArrayList: the cards in play are walked for every filter, spot and attachment question, and walking a
-    // linked list's nodes was 6% of a bot game's CPU (JFR, 2026-11-20). Same order, same answers.
+    // An ArrayList: iterated for every filter, spot and attachment query.
     private final List<PhysicalCardImpl> _inPlay = new ArrayList<>();
 
-    // Counts the changes to what a question about the game can read.  Every method here that changes the game
-    // bumps it, itself or through a method it calls first; so does a question asked as if something were otherwise (asIfBeingPlayed, withWoundsToCome,
-    // withThreatsToCome), going in and coming out; and the cards and skirmishes made here share it and bump it when
-    // they are changed directly.  ModifiersLogic keeps an answer only while this (and its own count) stands still.
+    // Change counter for everything a query about the game can read.  Every mutating method here bumps it,
+    // directly or via a method it calls first, as do the "as if" queries (asIfBeingPlayed, withWoundsToCome,
+    // withThreatsToCome) on entry and exit.  Cards and skirmishes created here share it and bump it from their
+    // own setters.  ModifiersLogic uses a cached answer only while this and its own counter are unchanged.
     private final long[] _queryEpoch = new long[1];
 
     public long getQueryEpoch() {
         return _queryEpoch[0];
     }
 
-    /** Something a question about the game can read has changed, somewhere that is not this class. */
+    /** Bumps the change counter, for state that lives outside this class but that queries can read. */
     public void touched() {
         _queryEpoch[0]++;
     }
@@ -1945,9 +1944,7 @@ public class GameState {
     public boolean isCardInPlayActive(PhysicalCard card) { return isCardInPlayActive(card, false, false, false, false); }
     public boolean isCardInPlayActive(PhysicalCard card, boolean includeOutOfTurn, boolean includeAttachedToInactive,
             boolean includeStacked, boolean includeHindered) {
-        // The plain question is asked of every card in play by every filter that looks over the board (5% of a
-        // game's time on its own), and its answer is read from the board alone: kept on the card until the board's
-        // count of changes moves.
+        // The default query (no overrides) depends only on board state, so it is cached on the card per change count.
         if (!includeOutOfTurn && !includeAttachedToInactive && !includeStacked && !includeHindered
                 && card instanceof PhysicalCardImpl impl && ModifiersLogic.keepsAnswers()) {
             final long count = _queryEpoch[0];

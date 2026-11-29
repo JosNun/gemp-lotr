@@ -875,8 +875,7 @@ public class Filters {
     public static final Filter wounded = Filters.hasWounds(1);
 
     public static Filter name(final String name) {
-        // Cleaned once, not once a card looked at: the cleaning is a Unicode normalisation and seven regular
-        // expressions, and was 4% of a game's time.
+        // Sanitised once here, not per card: SanitizeName is a Unicode normalisation plus several regexes.
         final String sanitized = name == null ? null : Names.SanitizeName(name);
         return (game, physicalCard) -> sanitized != null && sanitized.equals(physicalCard.getBlueprint().getSanitizedTitle());
     }

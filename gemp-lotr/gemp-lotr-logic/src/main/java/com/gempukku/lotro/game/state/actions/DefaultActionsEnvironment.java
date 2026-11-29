@@ -81,9 +81,8 @@ public class DefaultActionsEnvironment implements ActionsEnvironment {
         _enteringPlayFromHand.remove(card);
     }
 
-    // What is noted here is read by questions about the game (initiative counts the cards entering play from hand;
-    // a condition may ask what has happened this phase): a change here is a change to the game for ModifiersLogic's
-    // kept answers, as GameState's own are.
+    // Queries read this state (initiative counts cards entering play from hand; conditions ask what happened
+    // this phase), so each mutator bumps the GameState change counter.
     private void touched() {
         if (_lotroGame != null && _lotroGame.getGameState() != null)
             _lotroGame.getGameState().touched();

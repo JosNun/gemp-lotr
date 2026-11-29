@@ -29,20 +29,18 @@ public class PhysicalCardImpl implements PhysicalCard {
 
     private WhileInZoneData _whileInZoneData;
 
-    // The game's count of changes (GameState), for a card that is in a game: what is set on a card directly is
-    // read by questions about the game too.
+    // GameState's change counter, shared so that setters on a card in a game invalidate cached answers.
     private long[] _queryEpoch;
 
     public void shareQueryEpoch(long[] queryEpoch) {
         _queryEpoch = queryEpoch;
     }
 
-    // Whether this card is active (GameState.isCardInPlayActive), and the count of changes plus one that was
-    // worked out at; not part of the game.
+    // Cached GameState.isCardInPlayActive, and the change count (plus one) it is valid for.
     private transient long _activeAt;
     private transient boolean _active;
 
-    /** Whether this card is active as kept at that count, or null if it was not worked out at that count. */
+    /** The cached active flag if it is valid at this change count, else null. */
     public Boolean getActiveKept(long count) {
         return _activeAt == count + 1 ? _active : null;
     }

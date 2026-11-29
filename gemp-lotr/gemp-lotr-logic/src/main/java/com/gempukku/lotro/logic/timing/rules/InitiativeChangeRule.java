@@ -9,8 +9,7 @@ import com.gempukku.lotro.logic.timing.results.InitiativeChangeResult;
 public class InitiativeChangeRule {
     private Side _initiativeSide = null;
 
-    // The count of changes this was last checked at with nothing found: asked after every effect, and most
-    // effects change nothing that initiative reads.
+    // Change count at the last check.  While it is unchanged, initiative has not changed.
     private long _checkedAt = -1;
 
     public void checkInitiativeChange(LotroGame game) {

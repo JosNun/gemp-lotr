@@ -2,7 +2,7 @@ package com.gempukku.lotro.logic.modifiers;
 
 public class DefaultLimitCounter implements LimitCounter {
     private int _count;
-    // ModifiersLogic's count of changes: a limit used up changes what a modifier gives
+    // ModifiersLogic's change counter: using up a limit changes what a modifier gives.
     private final long[] _epoch;
 
     public DefaultLimitCounter() {

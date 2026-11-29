@@ -16,7 +16,7 @@ public class Skirmish {
     private final Set<PhysicalCard> _pendingShadowCharacters;
     private boolean _cancelled;
 
-    // The game's count of changes (GameState): a skirmish is changed directly, and questions about the game read it.
+    // GameState's change counter, shared so that changes made directly to a skirmish invalidate cached answers.
     private long[] _queryEpoch;
 
     public void shareQueryEpoch(long[] queryEpoch) {
